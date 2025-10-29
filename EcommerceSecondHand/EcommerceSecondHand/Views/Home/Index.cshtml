@@ -1,0 +1,204 @@
+﻿@model IEnumerable<EcommerceSecondHand.Models.Category>
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+
+<link rel="stylesheet" href="~/css/theme-store.css" />
+<style>
+    /* Scoped pagination styles for featured products */
+    .pagination .page-link {
+        color: #ff4d2d;
+        border-color: #ffd8d0;
+        background-color: #fff;
+    }
+
+    .pagination .page-link:hover {
+        color: #ff4d2d;
+        background-color: #fff5f2;
+        border-color: #ffc4b6;
+    }
+
+    .pagination .page-item.active .page-link {
+        color: #fff;
+        background-color: #ff4d2d;
+        border-color: #ff4d2d;
+    }
+
+    .pagination .page-item.disabled .page-link {
+        color: #9aa3ab;
+        background-color: #f1f3f5;
+        border-color: #e9ecef;
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- Danh mục sản phẩm -->
+    <div class="container mb-5 mt-4">
+        <div class="section-header fade-in-up">
+            <div>
+                <h2 class="section-title gradient-text">Danh mục sản phẩm</h2>
+                <p class="section-subtitle">Khám phá các danh mục sản phẩm đa dạng</p>
+            </div>
+        </div>
+
+        <div class="categories-grid">
+            @foreach (var category in Model)
+            {
+                <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@category.Id" class="category-item">
+                    <div class="category-icon">
+                        @{
+                            var iconClass = GetCategoryIcon(category.Name);
+                        }
+                        <i class="@iconClass"></i>
+                    </div>
+                    <div class="category-name">@category.Name</div>
+                </a>
+            }
+
+            <!-- Xem tất cả danh mục -->
+            <a asp-controller="Products" asp-action="Index" class="category-item view-all">
+                <div class="category-icon">
+                    <i class="bi bi-grid-3x3-gap"></i>
+                </div>
+                <div class="category-name">Tất cả danh mục</div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Sản phẩm nổi bật: 20 sản phẩm đăng trong 10 ngày gần nhất -->
+    <div class="container mb-5">
+        <div class="section-header fade-in-up">
+            <div>
+                <h2 class="section-title gradient-text">Sản phẩm nổi bật</h2>
+                <p class="section-subtitle">Những sản phẩm mới trong 10 ngày gần đây</p>
+            </div>
+            <div class="action-buttons">
+                <a asp-controller="Products" asp-action="Index" class="action-btn primary">
+                    <i class="bi bi-grid-3x3-gap me-1"></i>Xem tất cả
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            @if (ViewBag.FeaturedProducts != null)
+            {
+                foreach (var p in (IEnumerable<EcommerceSecondHand.Models.Product>)ViewBag.FeaturedProducts)
+                {
+                    <div class="col-lg-3 col-md-6">
+                        <div class="product-card fade-in-up">
+                            <a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id" class="text-decoration-none">
+                                @if (!string.IsNullOrEmpty(p.ImageUrl))
+                                {
+                                    <img src="@p.ImageUrl" class="w-100 product-card-image" alt="@p.Name" />
+                                }
+                                else
+                                {
+                                    <div class="product-card-image-placeholder"><i class="bi bi-image"></i></div>
+                                }
+                            </a>
+                            <div class="product-card-body">
+                                <h6 class="product-card-title">@p.Name</h6>
+                                <div class="product-card-price">@p.Price.ToString("N0") đ</div>
+                                <div class="product-card-meta">
+                                    <span class="product-card-condition">@GetConditionText(p.Condition)</span>
+                                </div>
+                            </div>
+                            <div class="product-card-footer">
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id" class="btn-card-primary">
+                                    <i class="bi bi-eye"></i>
+                                    <span>Xem chi tiết</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+        @{
+            int currentPage = ViewBag.FeaturedPage != null ? (int)ViewBag.FeaturedPage : 1;
+            int pageSize = ViewBag.FeaturedPageSize != null ? (int)ViewBag.FeaturedPageSize : 8;
+            int total = ViewBag.FeaturedTotal != null ? (int)ViewBag.FeaturedTotal : 0;
+            int totalPages = (int)Math.Ceiling((double)total / pageSize);
+        }
+        @if (totalPages > 1)
+        {
+            <nav aria-label="Featured pagination" class="mt-4 d-flex justify-content-center">
+                <ul class="pagination">
+                    <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                        <a class="page-link" asp-controller="Home" asp-action="Index"
+                            asp-route-page="@(currentPage - 1)">Trước</a>
+                    </li>
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        <li class="page-item @(i == currentPage ? "active" : "")">
+                            <a class="page-link" asp-controller="Home" asp-action="Index" asp-route-page="@i">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                        <a class="page-link" asp-controller="Home" asp-action="Index"
+                            asp-route-page="@(currentPage + 1)">Sau</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Add animation delays for staggered effects
+        const fadeElements = document.querySelectorAll('.fade-in-up');
+        fadeElements.forEach((element, index) => {
+            element.style.animationDelay = `${index * 0.1}s`;
+        });
+
+        // Add hover effects to cards
+        const cards = document.querySelectorAll('.product-card, .stat-item');
+        cards.forEach(card => {
+            card.addEventListener('mouseenter', function () {
+                this.style.transform = 'translateY(-8px)';
+            });
+            card.addEventListener('mouseleave', function () {
+                this.style.transform = 'translateY(0)';
+            });
+        });
+    });
+</script>
+
+@functions {
+    string GetConditionText(EcommerceSecondHand.Models.ProductCondition condition)
+    {
+        return condition switch
+        {
+            EcommerceSecondHand.Models.ProductCondition.New => "Mới",
+            EcommerceSecondHand.Models.ProductCondition.LikeNew => "Như mới",
+            EcommerceSecondHand.Models.ProductCondition.Good => "Tốt",
+            EcommerceSecondHand.Models.ProductCondition.Fair => "Khá",
+            EcommerceSecondHand.Models.ProductCondition.Poor => "Kém",
+            _ => condition.ToString()
+        };
+    }
+    string GetCategoryIcon(string categoryName)
+    {
+        return categoryName.ToLower() switch
+        {
+            "điện tử" or "electronics" => "bi bi-laptop",
+            "thời trang" or "fashion" => "bi bi-handbag",
+            "nội thất" or "furniture" => "bi bi-house-door",
+            "giải trí" or "entertainment" => "bi bi-controller",
+            "thể thao" or "sports" => "bi bi-trophy",
+            "sách" or "books" => "bi bi-book",
+            "đồ chơi" or "toys" => "bi bi-joystick",
+            "mỹ phẩm" or "cosmetics" => "bi bi-palette",
+            "thực phẩm" or "food" => "bi bi-cup-hot",
+            "đồ gia dụng" or "home appliances" => "bi bi-house-gear",
+            "xe cộ" or "vehicles" => "bi bi-car-front",
+            "bất động sản" or "real estate" => "bi bi-building",
+            "thú cưng" or "pets" => "bi bi-heart",
+            "việc làm" or "jobs" => "bi bi-briefcase",
+            "dịch vụ" or "services" => "bi bi-tools",
+            "cho tặng" or "free" => "bi bi-gift",
+            _ => "bi bi-grid"
+        };
+    }
+}
